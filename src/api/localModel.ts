@@ -68,7 +68,10 @@ function mapLocalNetworkError(err: unknown, kind: LocalProviderKind): Error {
       kind === 'lmstudio'
         ? 'Włącz opcję "Enable CORS" w LM Studio (Developer → Local Server) i upewnij się, że serwer działa.'
         : 'Upewnij się, że Ollama działa lokalnie z ustawionym OLLAMA_ORIGINS=*.';
-    return new Error(`Nie udało się połączyć z lokalnym modelem (${tip})`);
+    // Chrome 142+ blocks public sites from reaching localhost until the user grants "Local network access".
+    const browserTip =
+      'Jeśli serwer działa, zezwól tej stronie na „Dostęp do sieci lokalnej” (ikona kłódki przy adresie → Ustawienia witryny) i odśwież stronę. Brave/Safari mogą blokować takie połączenia całkowicie.';
+    return new Error(`Nie udało się połączyć z lokalnym modelem. ${tip} ${browserTip}`);
   }
   if (err instanceof Error) return err;
   return new Error('Nieoczekiwany błąd komunikacji z modelem lokalnym.');
