@@ -1,0 +1,3 @@
+GROQ_API_KEY=gsk_your_key_here
+ALLOWED_ORIGIN=https://thekogit.github.io
+ALLOW_LOCALHOST=true
