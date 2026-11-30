@@ -1,5 +1,5 @@
-import { AnalyzeRequestSchema } from '../../src/lib/schema';
-import { analyzeDocument, redactSecrets, WorkerAppError, WorkerEnv } from './groq';
+import { AnalyzeRequestSchema } from '../../src/lib/schema.js';
+import { analyzeDocument, redactSecrets, WorkerAppError, WorkerEnv } from './groq.js';
 
 const MAX_BODY_BYTES = 4_500_000;
 const RATE_WINDOW_MS = 60_000;

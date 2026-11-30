@@ -1,4 +1,4 @@
-import { handleWorkerRequest } from '../worker/src/index';
+import { handleWorkerRequest } from '../worker/src/index.js';
 
 declare const process: { env: Record<string, string | undefined> };
 

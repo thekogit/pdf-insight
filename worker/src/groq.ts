@@ -4,15 +4,15 @@ import {
   CustomProviderSchema,
   PdfInsight,
   ProcessingMeta,
-} from '../../src/lib/schema';
-import { chunkPages, detectPromptInjection, PageText } from '../../src/lib/chunker';
-import { coerceAndValidateInsight } from '../../src/lib/coerce';
+} from '../../src/lib/schema.js';
+import { chunkPages, detectPromptInjection, PageText } from '../../src/lib/chunker.js';
+import { coerceAndValidateInsight } from '../../src/lib/coerce.js';
 import {
   EXTRACTION_SYSTEM_PROMPT,
   MERGE_SYSTEM_PROMPT,
   OCR_SYSTEM_PROMPT,
   PDF_INSIGHT_JSON_SCHEMA,
-} from '../../src/lib/prompts';
+} from '../../src/lib/prompts.js';
 
 export interface WorkerEnv {
   GROQ_API_KEY?: string;
