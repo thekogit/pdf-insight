@@ -2,6 +2,21 @@ import { z } from 'zod';
 
 export const DocumentTypeSchema = z.enum(['faktura', 'umowa', 'oferta', 'raport', 'inne']);
 
+export const CustomProviderSchema = z.enum([
+  'auto',
+  'groq',
+  'openai',
+  'gemini',
+  'anthropic',
+  'openrouter',
+  'mistral',
+  'deepseek',
+  'xai',
+  'ollama',
+]);
+
+export type CustomProvider = z.infer<typeof CustomProviderSchema>;
+
 const IsoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Wymagany format daty YYYY-MM-DD');
 
 export const PdfInsightSchema = z

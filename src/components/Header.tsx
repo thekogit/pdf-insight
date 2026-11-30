@@ -1,3 +1,4 @@
+import type { CustomAiConfig } from '../api/analyze';
 import { ApiKeyControl } from './ApiKeyControl';
 
 interface HeaderProps {
@@ -6,8 +7,8 @@ interface HeaderProps {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   historyCount: number;
-  apiKey: string;
-  onChangeApiKey: (key: string) => void;
+  customAi: CustomAiConfig;
+  onChangeCustomAi: (next: CustomAiConfig) => void;
 }
 
 export function Header({
@@ -16,8 +17,8 @@ export function Header({
   sidebarOpen,
   onToggleSidebar,
   historyCount,
-  apiKey,
-  onChangeApiKey,
+  customAi,
+  onChangeCustomAi,
 }: HeaderProps) {
   return (
     <header className="app-header">
@@ -61,7 +62,7 @@ export function Header({
       </div>
 
       <div className="header-right">
-        <ApiKeyControl apiKey={apiKey} onChangeApiKey={onChangeApiKey} />
+        <ApiKeyControl config={customAi} onChangeConfig={onChangeCustomAi} />
 
         <button
           type="button"

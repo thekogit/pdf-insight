@@ -96,7 +96,7 @@ input {
 .app-header {
   position: sticky;
   top: 0;
-  z-index: 30;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -308,6 +308,12 @@ input {
   color: var(--text-normal);
 }
 
+.byok-form {
+  display: grid;
+  gap: 8px;
+}
+
+.key-select,
 .key-input {
   width: 100%;
   min-height: 36px;
@@ -316,6 +322,10 @@ input {
   border: 1px solid var(--border-strong);
   background: var(--bg-primary);
   color: var(--text-normal);
+  font-size: 13px;
+}
+
+.key-input {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12.5px;
 }
@@ -789,6 +799,16 @@ input {
 
   .two-col {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .popover-panel {
+    position: fixed;
+    top: 54px;
+    right: 12px;
+    left: auto;
+    width: min(336px, calc(100vw - 24px));
   }
 }
 

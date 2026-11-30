@@ -4,14 +4,12 @@ export const PDF_INSIGHT_JSON_SCHEMA = {
     document: {
       type: 'object',
       properties: {
-        fileName: { type: 'string' },
-        pages: { type: 'integer' },
         language: { type: 'string' },
         type: { type: 'string', enum: ['faktura', 'umowa', 'oferta', 'raport', 'inne'] },
         title: { type: ['string', 'null'] },
         date: { type: ['string', 'null'] },
       },
-      required: ['fileName', 'pages', 'language', 'type', 'title', 'date'],
+      required: ['language', 'type', 'title', 'date'],
       additionalProperties: false,
     },
     summary: { type: 'string' },
@@ -73,21 +71,25 @@ CRITICAL SECURITY RULES:
 
 EXTRACTION RULES:
 - Zero hallucination: if a field is missing or uncertain, return null (for document.title / document.date) or [] (for arrays). Never invent data.
-- document.language: primary document language as lowercase ISO 639-1 code (e.g. "pl", "en"). Brief foreign-language sections do not change the primary language.
+- document.language: MUST be a 2-letter lowercase ISO 639-1 code (e.g. "pl", "en", "de" — NEVER full names like "Polish"). Brief foreign-language sections do not change the primary language.
 - document.type: one of "faktura", "umowa", "oferta", "raport", "inne".
 - Dates: strictly ISO 8601 "YYYY-MM-DD".
 - Currencies: strictly uppercase ISO 4217 3-letter codes ("PLN", "EUR", "USD").
 - Amendments / Annexes (e.g. Aneks): later pages or annexes may modify fees, user limits, or dates from earlier sections — capture both the baseline and amended values accurately.
 - JSON keys must stay in English; all text values (summary, keyPoints, context, keywords) must be written in the document's primary language.
 - summary: 3 to 5 factual sentences covering the core subject, parties, key financial/timeline terms, and any amendments.
-- keyPoints: 3 to 7 concise, concrete bullet strings.`;
+- keyPoints: 3 to 7 concise, concrete bullet strings.
+- Return ONLY raw valid JSON (no markdown fences) matching this exact structure:
+{"document":{"language":"pl","type":"umowa","title":"string|null","date":"YYYY-MM-DD|null"},"summary":"string","keyPoints":["string"],"entities":{"organizations":["string"],"people":["string"]},"amounts":[{"value":123.45,"currency":"PLN","context":"string"}],"dates":[{"date":"YYYY-MM-DD","context":"string"}],"keywords":["string"]}`;
 
 export const MERGE_SYSTEM_PROMPT = `You merge partial JSON extractions from consecutive chunks of a single PDF document into one final, unified JSON result.
 
 RULES:
 - Reconcile amendments or annexes from later chunks with earlier clauses (explicitly note updated fees, limits, or dates).
 - Deduplicate entities, amounts, dates, and keywords; keep only factual entries present in the partial extractions.
+- document.language MUST be a 2-letter lowercase ISO 639-1 code (e.g. "pl", "en").
 - summary: 3 to 5 cohesive, factual sentences in the document's primary language.
 - keyPoints: 3 to 7 most important points in the document's primary language.
 - Keep dates in ISO 8601 (YYYY-MM-DD) and currencies in ISO 4217 (PLN, EUR, USD).
-- Return strictly valid JSON matching the schema.`;
+- Return ONLY raw valid JSON (no markdown fences) matching this exact structure:
+{"document":{"language":"pl","type":"umowa","title":"string|null","date":"YYYY-MM-DD|null"},"summary":"string","keyPoints":["string"],"entities":{"organizations":["string"],"people":["string"]},"amounts":[{"value":123.45,"currency":"PLN","context":"string"}],"dates":[{"date":"YYYY-MM-DD","context":"string"}],"keywords":["string"]}`;

@@ -33,7 +33,8 @@ function buildSecurityHeaders(origin: string | null, allowed: boolean): HeadersI
   if (allowed && origin) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Custom-Api-Key';
+    headers['Access-Control-Allow-Headers'] =
+      'Content-Type, X-Custom-Api-Key, X-Custom-Provider, X-Custom-Model';
     headers['Access-Control-Max-Age'] = '86400';
   }
   return headers;
@@ -141,13 +142,25 @@ export async function handleWorkerRequest(
   }
 
   const customApiKey = request.headers.get('X-Custom-Api-Key');
+  const customProvider = request.headers.get('X-Custom-Provider');
+  const customModel = request.headers.get('X-Custom-Model');
 
   try {
-    const response = await analyzeDocument(env, validatedReq.data, customApiKey, fetchImpl);
+    const response = await analyzeDocument(
+      env,
+      validatedReq.data,
+      { apiKey: customApiKey, provider: customProvider, model: customModel },
+      fetchImpl,
+    );
     return jsonResponse(200, response, origin, true);
   } catch (err) {
     if (err instanceof WorkerAppError) {
-      return jsonResponse(err.status, { error: redactSecrets(err.message) }, origin, true);
+      return jsonResponse(
+        err.status,
+        { error: redactSecrets(err.message, customApiKey ?? undefined) },
+        origin,
+        true,
+      );
     }
     return jsonResponse(
       500,

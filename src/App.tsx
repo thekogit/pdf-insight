@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { analyzePdfPayload } from './api/analyze';
+import { analyzePdfPayload, CustomAiConfig } from './api/analyze';
 import { DropZone } from './components/DropZone';
 import { Header } from './components/Header';
 import { HistorySidebar } from './components/HistorySidebar';
@@ -34,7 +34,11 @@ export function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(isDesktopViewport);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
-  const [customApiKey, setCustomApiKey] = useState<string>('');
+  const [customAi, setCustomAi] = useState<CustomAiConfig>({
+    apiKey: '',
+    provider: 'auto',
+    model: '',
+  });
   const [lastFile, setLastFile] = useState<File | null>(null);
   const [view, setView] = useState<ViewState>({ status: 'empty' });
 
@@ -63,7 +67,7 @@ export function App() {
           message: 'Analiza AI i walidacja struktury JSON…',
         });
 
-        const analysis = await analyzePdfPayload(payload, customApiKey);
+        const analysis = await analyzePdfPayload(payload, customAi);
         const updatedHistory = saveToHistory(analysis);
         setHistory(updatedHistory);
 
@@ -78,7 +82,7 @@ export function App() {
         setView({ status: 'error', fileName: file.name, message });
       }
     },
-    [customApiKey],
+    [customAi],
   );
 
   const handleReset = () => {
@@ -97,8 +101,8 @@ export function App() {
           setSidebarOpen((prev) => !prev);
         }}
         historyCount={history.length}
-        apiKey={customApiKey}
-        onChangeApiKey={setCustomApiKey}
+        customAi={customAi}
+        onChangeCustomAi={setCustomAi}
       />
 
       <div className="workspace">

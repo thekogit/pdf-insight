@@ -1,12 +1,23 @@
 import { z } from 'zod';
-import { AnalyzeRequest, AnalyzeResponse, AnalyzeResponseSchema } from '../lib/schema';
+import {
+  AnalyzeRequest,
+  AnalyzeResponse,
+  AnalyzeResponseSchema,
+  CustomProvider,
+} from '../lib/schema';
+
+export interface CustomAiConfig {
+  apiKey: string;
+  provider: CustomProvider;
+  model: string;
+}
 
 const ErrorBodySchema = z.object({ error: z.string() });
 const REQUEST_TIMEOUT_MS = 45_000;
 
 export async function analyzePdfPayload(
   payload: AnalyzeRequest,
-  customApiKey?: string,
+  customAi?: CustomAiConfig,
 ): Promise<AnalyzeResponse> {
   const apiBase = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
   if (!apiBase) {
@@ -21,9 +32,16 @@ export async function analyzePdfPayload(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  const trimmedKey = customApiKey?.trim();
+  const trimmedKey = customAi?.apiKey.trim();
   if (trimmedKey) {
     headers['X-Custom-Api-Key'] = trimmedKey;
+    if (customAi && customAi.provider !== 'auto') {
+      headers['X-Custom-Provider'] = customAi.provider;
+    }
+    const trimmedModel = customAi?.model.trim();
+    if (trimmedModel) {
+      headers['X-Custom-Model'] = trimmedModel;
+    }
   }
 
   try {
