@@ -310,7 +310,7 @@ async function callChatCompletion(
       );
     }
 
-    const data: ChatCompletionResponse = await response.json();
+    const data = JSON.parse(await response.text()) as ChatCompletionResponse;
     const content = data.choices?.[0]?.message?.content?.trim();
     if (!content) {
       throw new WorkerAppError(502, 'API AI zwróciło pustą odpowiedź.');

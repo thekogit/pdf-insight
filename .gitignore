@@ -9,6 +9,7 @@ worker/.dev.vars
 !.dev.vars.example
 worker/.wrangler/
 .wrangler/
+.vercel/
 graphify-out/
 Brief_Vibe_Coder_PDF_Insight.pdf
 Test_PDF_Insight_umowa_14-2026.pdf

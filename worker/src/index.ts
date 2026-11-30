@@ -23,7 +23,7 @@ function isOriginAllowed(origin: string | null, env: WorkerEnv): boolean {
   return false;
 }
 
-function buildSecurityHeaders(origin: string | null, allowed: boolean): HeadersInit {
+function buildSecurityHeaders(origin: string | null, allowed: boolean): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json; charset=utf-8',
     'X-Content-Type-Options': 'nosniff',
@@ -97,11 +97,14 @@ export async function handleWorkerRequest(
     });
   }
 
-  if (request.method === 'GET' && url.pathname === '/health') {
+  if (request.method === 'GET' && (url.pathname === '/health' || url.pathname === '/api/health')) {
     return jsonResponse(200, { status: 'ok' }, origin, allowedOrigin);
   }
 
-  if (request.method !== 'POST' || url.pathname !== '/analyze') {
+  if (
+    request.method !== 'POST' ||
+    (url.pathname !== '/analyze' && url.pathname !== '/api/analyze')
+  ) {
     return jsonResponse(404, { error: 'Nie znaleziono punktu końcowego.' }, origin, allowedOrigin);
   }
 
