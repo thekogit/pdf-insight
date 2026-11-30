@@ -1,0 +1,107 @@
+@font-face {
+  font-family: 'Apfel Grotezk';
+  src: url('./assets/fonts/ApfelGrotezk-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Apfel Grotezk';
+  src: url('./assets/fonts/ApfelGrotezk-Mittel.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Apfel Grotezk';
+  src: url('./assets/fonts/ApfelGrotezk-Fett.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lunchtype';
+  src: url('./assets/fonts/Lunchtype22-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lunchtype';
+  src: url('./assets/fonts/Lunchtype22-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lunchtype';
+  src: url('./assets/fonts/Lunchtype22-Medium.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Basically A Mono';
+  src: url('./assets/fonts/BasicallyAMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Basically A Mono';
+  src: url('./assets/fonts/BasicallyAMono-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Basically A Mono';
+  src: url('./assets/fonts/BasicallyAMono-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-display: 'Apfel Grotezk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Lunchtype', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Basically A Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+.brand,
+.hero-title,
+.insight-title,
+.popover-title,
+.dropzone-title {
+  font-family: var(--font-display);
+}
+
+code,
+pre,
+.mono,
+.json-pre,
+.key-input,
+.pill,
+.history-meta,
+.step-index {
+  font-family: var(--font-mono);
+}

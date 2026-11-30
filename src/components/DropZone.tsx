@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { WorkflowIndexStrip } from './IntroChoreography';
 
 interface DropZoneProps {
   onFileSelected: (file: File) => void;
@@ -81,8 +82,11 @@ export function DropZone({ onFileSelected }: DropZoneProps) {
       <p className="privacy-note">
         <strong>Informacja o przetwarzaniu AI:</strong> plik PDF jest odczytywany lokalnie w Twojej
         przeglądarce, a wyodrębniona treść (oraz ewentualne strony skanów) trafia przez
-        zabezpieczone proxy do zewnętrznego API AI (Groq lub OpenAI) wyłącznie na czas analizy.
+        zabezpieczone proxy do zewnętrznego API AI (Groq lub wybranego dostawcy) wyłącznie na czas
+        analizy — lub bezpośrednio do Twojego lokalnego modelu (LM Studio / Ollama).
       </p>
+
+      <WorkflowIndexStrip />
     </div>
   );
 }

@@ -5,11 +5,13 @@ import {
   AnalyzeResponseSchema,
   CustomProvider,
 } from '../lib/schema';
+import { analyzeWithLocalModel } from './localModel';
 
 export interface CustomAiConfig {
   apiKey: string;
   provider: CustomProvider;
   model: string;
+  localUrl: string;
 }
 
 const ErrorBodySchema = z.object({ error: z.string() });
@@ -19,6 +21,14 @@ export async function analyzePdfPayload(
   payload: AnalyzeRequest,
   customAi?: CustomAiConfig,
 ): Promise<AnalyzeResponse> {
+  if (customAi && (customAi.provider === 'lmstudio' || customAi.provider === 'ollama-local')) {
+    return analyzeWithLocalModel(payload, {
+      kind: customAi.provider,
+      baseUrl: customAi.localUrl,
+      model: customAi.model,
+    });
+  }
+
   const apiBase = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
   if (!apiBase) {
     throw new Error('Brak skonfigurowanego adresu backendu (VITE_API_URL).');

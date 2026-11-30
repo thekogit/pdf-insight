@@ -28,7 +28,10 @@ export function sanitizeAndFencePage(pageNum: number, rawText: string): string {
     .replace(/\r\n/g, '\n')
     .replace(/[^\S\n]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
-    .replace(FENCE_TAG_RE, (_, slash: string, tag: string, attrs: string) => `[${slash}${tag}${attrs}]`)
+    .replace(
+      FENCE_TAG_RE,
+      (_, slash: string, tag: string, attrs: string) => `[${slash}${tag}${attrs}]`,
+    )
     .trim();
 
   return `<pdf_page number="${String(pageNum)}">\n${cleaned}\n</pdf_page>`;

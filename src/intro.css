@@ -1,0 +1,404 @@
+/* ==========================================================================
+   Intro Choreography (3-stage ~2.0s opening overlay) + Workflow Index Strip
+   Obsidian Minimal dark/light theme with blue accent
+   ========================================================================== */
+
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg-primary);
+  color: var(--text-normal);
+  overflow: hidden;
+  user-select: none;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 550ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.intro-overlay[data-stage='ascend'] {
+  opacity: 0;
+}
+
+.intro-overlay[data-passthrough='true'] {
+  pointer-events: none;
+}
+
+.intro-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-item {
+  position: fixed;
+  left: 50%;
+  top: 34vh;
+  will-change: transform, opacity;
+  transition:
+    transform 600ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 500ms ease;
+}
+
+.intro-overlay[data-stage='ascend'] .intro-item {
+  transition:
+    transform 700ms cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 560ms cubic-bezier(0.65, 0, 0.35, 1) 120ms;
+  opacity: 0;
+}
+
+/* Stage 1 (0-550ms): Clustered near upper-center (~34vh) */
+.intro-item--brand {
+  --intro-x: calc(-1 * min(114px, 24vw));
+  --intro-y: -14px;
+  transform: translate3d(calc(-50% + var(--intro-x)), var(--intro-y), 0);
+}
+
+.intro-item--export {
+  --intro-x: calc(-1 * min(114px, 24vw));
+  --intro-y: 12px;
+  transform: translate3d(calc(-50% + var(--intro-x)), var(--intro-y), 0);
+}
+
+.intro-item--crest {
+  --intro-x: 0px;
+  --intro-y: -6px;
+  transform: translate3d(calc(-50% + var(--intro-x)), var(--intro-y), 0);
+}
+
+.intro-item--upload {
+  --intro-x: min(122px, 25vw);
+  --intro-y: -14px;
+  transform: translate3d(calc(-50% + var(--intro-x)), var(--intro-y), 0);
+}
+
+.intro-item--subtitle {
+  --intro-x: min(122px, 25vw);
+  --intro-y: 12px;
+  transform: translate3d(calc(-50% + var(--intro-x)), var(--intro-y), 0);
+}
+
+/* Stage 2 (550-1150ms): Horizontal cross-spread */
+.intro-overlay[data-stage='spread'] .intro-item--brand {
+  --intro-x: calc(-1 * min(290px, 34vw));
+}
+
+.intro-overlay[data-stage='spread'] .intro-item--subtitle {
+  --intro-x: calc(-1 * min(270px, 28vw));
+}
+
+.intro-overlay[data-stage='spread'] .intro-item--upload {
+  --intro-x: min(290px, 34vw);
+}
+
+.intro-overlay[data-stage='spread'] .intro-item--export {
+  --intro-x: min(270px, 33vw);
+}
+
+/* Stage 3 (1150-1850ms): Glide up toward top header edge (y ~= 12px) */
+.intro-overlay[data-stage='ascend'] .intro-item--brand {
+  --intro-x: calc(-1 * min(290px, 34vw));
+  --intro-y: calc(12px - 34vh);
+}
+
+.intro-overlay[data-stage='ascend'] .intro-item--subtitle {
+  --intro-x: calc(-1 * min(270px, 28vw));
+  --intro-y: calc(30px - 34vh);
+}
+
+.intro-overlay[data-stage='ascend'] .intro-item--crest {
+  --intro-x: 0px;
+  --intro-y: calc(10px - 34vh);
+}
+
+.intro-overlay[data-stage='ascend'] .intro-item--upload {
+  --intro-x: min(290px, 34vw);
+  --intro-y: calc(12px - 34vh);
+}
+
+.intro-overlay[data-stage='ascend'] .intro-item--export {
+  --intro-x: min(270px, 33vw);
+  --intro-y: calc(30px - 34vh);
+}
+
+.intro-item-inner {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  animation: intro-fade-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-item--brand .intro-item-inner {
+  animation-delay: 40ms;
+}
+
+.intro-item--crest .intro-item-inner {
+  animation-delay: 80ms;
+}
+
+.intro-item--upload .intro-item-inner {
+  animation-delay: 120ms;
+}
+
+.intro-item--export .intro-item-inner {
+  animation-delay: 160ms;
+}
+
+.intro-item--subtitle .intro-item-inner {
+  animation-delay: 200ms;
+}
+
+.intro-brand-text {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(12px, 1.45vw, 15px);
+  letter-spacing: 0.08em;
+  color: var(--text-normal);
+  line-height: 1;
+}
+
+.intro-subtitle-text {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(10.5px, 1.2vw, 12.5px);
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.intro-mono-text {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--accent-text);
+  line-height: 1;
+}
+
+@media (max-width: 440px) {
+  .intro-mono-text {
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
+  }
+}
+
+.intro-crest-svg {
+  display: block;
+  width: clamp(40px, 5vw, 54px);
+  height: auto;
+  color: var(--accent);
+}
+
+.intro-crest-wings {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: intro-wing-compress 480ms cubic-bezier(0.65, 0, 0.35, 1) 180ms both;
+}
+
+.intro-skip-btn {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.intro-skip-btn:hover,
+.intro-skip-btn:focus-visible {
+  color: var(--text-normal);
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+}
+
+@keyframes intro-fade-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes intro-wing-compress {
+  0% {
+    transform: scaleX(1);
+  }
+  40% {
+    transform: scaleX(0.74);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* ==========================================================================
+   Workflow Index Strip
+   ========================================================================== */
+
+.workflow-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
+
+.workflow-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-normal);
+  cursor: default;
+  overflow: hidden;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.workflow-row:hover,
+.workflow-row:focus-visible,
+.workflow-row:focus-within {
+  background: var(--bg-secondary);
+  border-bottom-color: var(--border-strong);
+}
+
+.workflow-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.workflow-index {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  transition: color 180ms ease;
+}
+
+.workflow-row:hover .workflow-index,
+.workflow-row:focus-visible .workflow-index,
+.workflow-row:focus-within .workflow-index {
+  color: var(--accent-text);
+}
+
+.workflow-phrase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 4px;
+  min-width: 0;
+  padding-right: 16px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.workflow-head {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--text-normal);
+  white-space: nowrap;
+}
+
+.workflow-split {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  vertical-align: baseline;
+  transition:
+    grid-template-columns 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.workflow-split-inner {
+  overflow: hidden;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.workflow-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.workflow-tail {
+  display: inline-block;
+  font-family: var(--font-sans);
+  color: var(--text-muted);
+  white-space: nowrap;
+  transform: translateX(0);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms ease;
+}
+
+.workflow-row:hover .workflow-split,
+.workflow-row:focus-visible .workflow-split,
+.workflow-row:focus-within .workflow-split {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+
+.workflow-row:hover .workflow-tail,
+.workflow-row:focus-visible .workflow-tail,
+.workflow-row:focus-within .workflow-tail {
+  transform: translateX(14px);
+  color: var(--text-normal);
+}
+
+@media (max-width: 420px) {
+  .workflow-row {
+    gap: 8px;
+    padding: 9px 4px;
+  }
+
+  .workflow-phrase {
+    font-size: 13px;
+  }
+
+  .workflow-tag {
+    font-size: 10.5px;
+    padding: 1px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-overlay,
+  .intro-item,
+  .intro-item-inner,
+  .intro-crest-wings,
+  .workflow-row,
+  .workflow-split,
+  .workflow-tail {
+    animation: none;
+    transition: none;
+  }
+}

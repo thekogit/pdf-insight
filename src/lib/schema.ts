@@ -13,6 +13,8 @@ export const CustomProviderSchema = z.enum([
   'deepseek',
   'xai',
   'ollama',
+  'lmstudio',
+  'ollama-local',
 ]);
 
 export type CustomProvider = z.infer<typeof CustomProviderSchema>;

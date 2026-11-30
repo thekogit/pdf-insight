@@ -6,13 +6,13 @@ import {
   ProcessingMeta,
 } from '../../src/lib/schema';
 import { chunkPages, detectPromptInjection, PageText } from '../../src/lib/chunker';
-import { coerceAndValidateInsight } from './coerce';
+import { coerceAndValidateInsight } from '../../src/lib/coerce';
 import {
   EXTRACTION_SYSTEM_PROMPT,
   MERGE_SYSTEM_PROMPT,
   OCR_SYSTEM_PROMPT,
   PDF_INSIGHT_JSON_SCHEMA,
-} from './prompts';
+} from '../../src/lib/prompts';
 
 export interface WorkerEnv {
   GROQ_API_KEY?: string;
@@ -20,11 +20,11 @@ export interface WorkerEnv {
   ALLOW_LOCALHOST?: string;
 }
 
-type ResolvedProvider = Exclude<CustomProvider, 'auto'>;
+type CloudProvider = Exclude<CustomProvider, 'auto' | 'lmstudio' | 'ollama-local'>;
 type JsonMode = 'json_schema' | 'json_object' | 'prompt_only';
 
 export interface ProviderRoute {
-  kind: ResolvedProvider;
+  kind: CloudProvider;
   endpoint: string;
   apiKey: string;
   ocrModel: string | null;
@@ -61,15 +61,15 @@ interface ProviderPreset {
   jsonMode: JsonMode;
 }
 
-const PROVIDER_REGISTRY: Record<ResolvedProvider, ProviderPreset> = {
+const PROVIDER_REGISTRY: Record<CloudProvider, ProviderPreset> = {
   groq: {
     endpoint: 'https://api.groq.com/openai/v1/chat/completions',
     ocrModel: 'qwen/qwen3.8-27b',
     primaryModel: 'openai/gpt-oss-120b',
-    mergeModel: 'openai/gpt-oss-safeguard-20b',
-    chunkModels: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
-    chunkMaxChars: 10_500,
-    jsonMode: 'json_schema',
+    mergeModel: 'openai/gpt-oss-120b',
+    chunkModels: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'],
+    chunkMaxChars: 12_000,
+    jsonMode: 'json_object',
   },
   openai: {
     endpoint: 'https://api.openai.com/v1/chat/completions',
@@ -149,7 +149,7 @@ export function redactSecrets(text: string, activeKey?: string): string {
   return scrubbed;
 }
 
-function detectProviderFromKey(key: string): ResolvedProvider | null {
+function detectProviderFromKey(key: string): CloudProvider | null {
   if (key.startsWith('gsk_')) return 'groq';
   if (key.startsWith('sk-ant-')) return 'anthropic';
   if (key.startsWith('sk-or-')) return 'openrouter';
@@ -171,8 +171,11 @@ export function resolveProviderRoute(env: WorkerEnv, custom: CustomKeyOptions): 
     if (!providerCheck.success) {
       throw new WorkerAppError(400, 'Nieobsługiwany dostawca AI.');
     }
+    if (providerCheck.data === 'lmstudio' || providerCheck.data === 'ollama-local') {
+      throw new WorkerAppError(400, 'Modele lokalne łączą się bezpośrednio z przeglądarki.');
+    }
 
-    let resolved: ResolvedProvider;
+    let resolved: CloudProvider;
     if (providerCheck.data === 'auto') {
       const detected = detectProviderFromKey(trimmedKey);
       if (!detected) {
@@ -196,7 +199,6 @@ export function resolveProviderRoute(env: WorkerEnv, custom: CustomKeyOptions): 
       kind: resolved,
       endpoint: preset.endpoint,
       apiKey: trimmedKey,
-      // Keep the provider's multimodal OCR model even when user overrides the text model.
       ocrModel: preset.ocrModel,
       primaryModel: trimmedModel || preset.primaryModel,
       mergeModel: trimmedModel || preset.mergeModel || preset.primaryModel,
@@ -290,7 +292,7 @@ async function callChatCompletion(
 
     if (!response.ok) {
       const detail = redactSecrets(await response.text().catch(() => ''), route.apiKey);
-      if (response.status === 402 || /usage credits|insufficient_quota|billing/i.test(detail)) {
+      if (response.status === 402 || /add usage credits|insufficient_quota/i.test(detail)) {
         throw new WorkerAppError(
           402,
           'Brak środków lub limitu na koncie wybranego dostawcy API. Użyj innego klucza lub wyczyść go, aby korzystać z darmowego klucza demo.',
@@ -309,7 +311,7 @@ async function callChatCompletion(
     }
 
     const data: ChatCompletionResponse = await response.json();
-    const content = data.choices?.[0]?.message?.content;
+    const content = data.choices?.[0]?.message?.content?.trim();
     if (!content) {
       throw new WorkerAppError(502, 'API AI zwróciło pustą odpowiedź.');
     }
@@ -364,7 +366,6 @@ async function transcribeOcrPages(
         if (err instanceof WorkerAppError && (err.status === 401 || err.status === 402)) {
           throw err;
         }
-        // Gracefully skip OCR page on text-only or unsupported models so text pages still analyze.
         return { page: img.page, text: '' };
       }
     }),
@@ -392,12 +393,13 @@ function buildStructuredPayload(
   systemPrompt: string,
   userPrompt: string,
   schemaName: string,
+  maxTokens: number,
   plainFallback: boolean,
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     model,
     temperature: 0.1,
-    max_tokens: route.maxTokens,
+    max_tokens: maxTokens,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
@@ -432,22 +434,38 @@ async function callStructuredWithFormatFallback(
   model: string,
   systemPrompt: string,
   userPrompt: string,
+  maxTokens: number,
   usedByok: boolean,
   fetchImpl: typeof fetch,
 ): Promise<string> {
   try {
     return await callChatCompletion(
       route,
-      buildStructuredPayload(route, model, systemPrompt, userPrompt, 'pdf_insight', false),
+      buildStructuredPayload(
+        route,
+        model,
+        systemPrompt,
+        userPrompt,
+        'pdf_insight',
+        maxTokens,
+        false,
+      ),
       usedByok,
       fetchImpl,
     );
   } catch (err) {
     if (err instanceof WorkerAppError && err.status === 400) {
-      // Weak/legacy models often reject strict response_format or reasoning_effort; fall back to plain prompt JSON.
       return callChatCompletion(
         route,
-        buildStructuredPayload(route, model, systemPrompt, userPrompt, 'pdf_insight', true),
+        buildStructuredPayload(
+          route,
+          model,
+          systemPrompt,
+          userPrompt,
+          'pdf_insight',
+          maxTokens,
+          true,
+        ),
         usedByok,
         fetchImpl,
       );
@@ -465,25 +483,35 @@ async function runStructuredWithRetry(
   totalPages: number,
   usedByok: boolean,
   fetchImpl: typeof fetch,
+  maxTokens = route.maxTokens,
 ): Promise<PdfInsight> {
-  const firstRaw = await callStructuredWithFormatFallback(
-    route,
-    model,
-    systemPrompt,
-    userPrompt,
-    usedByok,
-    fetchImpl,
-  );
-  const firstCheck = coerceAndValidateInsight(firstRaw, fileName, totalPages);
-  if (firstCheck.ok) return firstCheck.data;
+  let firstError = 'Brak odpowiedzi tekstowej';
+  try {
+    const firstRaw = await callStructuredWithFormatFallback(
+      route,
+      model,
+      systemPrompt,
+      userPrompt,
+      maxTokens,
+      usedByok,
+      fetchImpl,
+    );
+    const firstCheck = coerceAndValidateInsight(firstRaw, fileName, totalPages);
+    if (firstCheck.ok) return firstCheck.data;
+    firstError = firstCheck.error;
+  } catch (err) {
+    if (!(err instanceof WorkerAppError && err.status === 502)) throw err;
+    firstError = err.message;
+  }
 
   // Brief Section 04: 1 automatic retry with validation feedback before failing.
-  const retryPrompt = `${userPrompt}\n\nPoprzednia odpowiedź nie przeszła walidacji schematu (${firstCheck.error}). Popraw wyłącznie format i zwróć wyłącznie surowy obiekt JSON.`;
+  const retryPrompt = `${userPrompt}\n\nPoprzednia odpowiedź nie przeszła walidacji schematu (${firstError}). Popraw wyłącznie format i zwróć wyłącznie surowy obiekt JSON.`;
   const secondRaw = await callStructuredWithFormatFallback(
     route,
     model,
     systemPrompt,
     retryPrompt,
+    maxTokens,
     usedByok,
     fetchImpl,
   );
@@ -494,6 +522,43 @@ async function runStructuredWithRetry(
     502,
     'Model AI zwrócił nieprawidłowy format danych po ponownej próbie. Spróbuj ponownie.',
   );
+}
+
+function mergeDeterministicArrays(partials: PdfInsight[]) {
+  const orgSet = new Set<string>();
+  const peopleSet = new Set<string>();
+  const amountMap = new Map<string, PdfInsight['amounts'][number]>();
+  const dateMap = new Map<string, PdfInsight['dates'][number]>();
+  const keywordMap = new Map<string, string>();
+
+  for (const p of partials) {
+    for (const org of p.entities.organizations) orgSet.add(org);
+    for (const person of p.entities.people) peopleSet.add(person);
+    for (const amt of p.amounts) {
+      const k = `${String(amt.value)}|${amt.currency}|${amt.context.toLowerCase()}`;
+      if (!amountMap.has(k)) amountMap.set(k, amt);
+    }
+    for (const dt of p.dates) {
+      const k = `${dt.date}|${dt.context.toLowerCase()}`;
+      if (!dateMap.has(k)) dateMap.set(k, dt);
+    }
+    for (const kw of p.keywords) {
+      const lower = kw.toLowerCase();
+      if (!keywordMap.has(lower)) keywordMap.set(lower, kw);
+    }
+  }
+
+  return {
+    entities: {
+      organizations: Array.from(orgSet).slice(0, 25),
+      people: Array.from(peopleSet).slice(0, 25),
+    },
+    amounts: Array.from(amountMap.values()).slice(0, 30),
+    dates: Array.from(dateMap.values())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 25),
+    keywords: Array.from(keywordMap.values()).slice(0, 20),
+  };
 }
 
 export async function analyzeDocument(
@@ -531,7 +596,6 @@ export async function analyzeDocument(
     };
   }
 
-  // Spread chunks across distinct model buckets in batches to stay under 8k TPM per model.
   const batchSize = route.chunkModels.length;
   const partials: PdfInsight[] = [];
   for (let start = 0; start < chunks.length; start += batchSize) {
@@ -556,20 +620,61 @@ export async function analyzeDocument(
     partials.push(...batchResults);
   }
 
-  const mergePrompt = `Połącz poniższe ${String(partials.length)} częściowe analizy dokumentu "${req.fileName}" (${String(req.totalPages)} stron) w jeden spójny wynik końcowy JSON:\n\n${JSON.stringify(partials)}`;
-  const merged = await runStructuredWithRetry(
+  const mergedArrays = mergeDeterministicArrays(partials);
+  const compactSynthesisInput = partials.map((p, idx) => ({
+    chunk: idx + 1,
+    document: p.document,
+    summary: p.summary,
+    keyPoints: p.keyPoints,
+    amounts: p.amounts.slice(0, 8),
+  }));
+
+  const mergePrompt = `Połącz poniższe ${String(partials.length)} częściowe podsumowania dokumentu "${req.fileName}" (${String(req.totalPages)} stron) w jeden spójny obiekt JSON (document, summary, keyPoints):\n\n${JSON.stringify(compactSynthesisInput)}`;
+  const rawSynth = await callStructuredWithFormatFallback(
     route,
     route.mergeModel,
     MERGE_SYSTEM_PROMPT,
     mergePrompt,
-    req.fileName,
-    req.totalPages,
+    1_200,
     usedByok,
     fetchImpl,
   );
 
-  return {
-    result: merged,
-    meta: { ocrPages, chunks: chunks.length, injectionDetected },
-  };
+  // Combine LLM-synthesized narrative + metadata with deterministic deduplicated arrays.
+  let mergedPayload: unknown = null;
+  try {
+    const cleaned = rawSynth
+      .replace(/<think>[\s\S]*?<\/think>/gi, '')
+      .replace(/```(?:json)?\s*([\s\S]*?)\s*```/gi, '$1')
+      .trim();
+    const obj = JSON.parse(cleaned) as Record<string, unknown>;
+    mergedPayload = {
+      ...obj,
+      ...mergedArrays,
+    };
+  } catch {
+    mergedPayload = {
+      document: partials[0]?.document,
+      summary: partials.map((p) => p.summary).join(' '),
+      keyPoints: partials.flatMap((p) => p.keyPoints).slice(0, 7),
+      ...mergedArrays,
+    };
+  }
+
+  const validated = coerceAndValidateInsight(
+    JSON.stringify(mergedPayload),
+    req.fileName,
+    req.totalPages,
+  );
+  if (validated.ok) {
+    return {
+      result: validated.data,
+      meta: { ocrPages, chunks: chunks.length, injectionDetected },
+    };
+  }
+
+  throw new WorkerAppError(
+    502,
+    'Model AI zwrócił nieprawidłowy format danych po scaleniu fragmentów. Spróbuj ponownie.',
+  );
 }

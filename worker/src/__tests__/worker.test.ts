@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { coerceAndValidateInsight } from '../coerce';
+import { coerceAndValidateInsight } from '../../../src/lib/coerce';
 import { handleWorkerRequest, resetRateLimitForTests } from '../index';
 import { WorkerEnv } from '../groq';
 

@@ -82,14 +82,12 @@ EXTRACTION RULES:
 - Return ONLY raw valid JSON (no markdown fences) matching this exact structure:
 {"document":{"language":"pl","type":"umowa","title":"string|null","date":"YYYY-MM-DD|null"},"summary":"string","keyPoints":["string"],"entities":{"organizations":["string"],"people":["string"]},"amounts":[{"value":123.45,"currency":"PLN","context":"string"}],"dates":[{"date":"YYYY-MM-DD","context":"string"}],"keywords":["string"]}`;
 
-export const MERGE_SYSTEM_PROMPT = `You merge partial JSON extractions from consecutive chunks of a single PDF document into one final, unified JSON result.
+export const MERGE_SYSTEM_PROMPT = `You synthesize partial extractions from consecutive chunks of a single PDF document into one unified summary and metadata header.
 
 RULES:
-- Reconcile amendments or annexes from later chunks with earlier clauses (explicitly note updated fees, limits, or dates).
-- Deduplicate entities, amounts, dates, and keywords; keep only factual entries present in the partial extractions.
+- Reconcile any later annexes or amendments (e.g. Aneks nr 1 changing monthly fees or user limits) with earlier clauses, stating both baseline and amended values clearly in summary and keyPoints.
 - document.language MUST be a 2-letter lowercase ISO 639-1 code (e.g. "pl", "en").
 - summary: 3 to 5 cohesive, factual sentences in the document's primary language.
 - keyPoints: 3 to 7 most important points in the document's primary language.
-- Keep dates in ISO 8601 (YYYY-MM-DD) and currencies in ISO 4217 (PLN, EUR, USD).
 - Return ONLY raw valid JSON (no markdown fences) matching this exact structure:
-{"document":{"language":"pl","type":"umowa","title":"string|null","date":"YYYY-MM-DD|null"},"summary":"string","keyPoints":["string"],"entities":{"organizations":["string"],"people":["string"]},"amounts":[{"value":123.45,"currency":"PLN","context":"string"}],"dates":[{"date":"YYYY-MM-DD","context":"string"}],"keywords":["string"]}`;
+{"document":{"language":"pl","type":"umowa","title":"string|null","date":"YYYY-MM-DD|null"},"summary":"string","keyPoints":["string"]}`;

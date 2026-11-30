@@ -1,4 +1,4 @@
-import { PdfInsight, PdfInsightSchema } from '../../src/lib/schema';
+import { PdfInsight, PdfInsightSchema } from './schema';
 
 const LANGUAGE_ALIASES: Record<string, string> = {
   polish: 'pl',

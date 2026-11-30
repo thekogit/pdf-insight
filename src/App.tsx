@@ -4,6 +4,7 @@ import { DropZone } from './components/DropZone';
 import { Header } from './components/Header';
 import { HistorySidebar } from './components/HistorySidebar';
 import { InsightView } from './components/InsightView';
+import { IntroChoreography } from './components/IntroChoreography';
 import { StatusState } from './components/StatusState';
 import {
   clearHistory,
@@ -38,7 +39,9 @@ export function App() {
     apiKey: '',
     provider: 'auto',
     model: '',
+    localUrl: 'http://127.0.0.1:1234',
   });
+  const [showIntro, setShowIntro] = useState<boolean>(true);
   const [lastFile, setLastFile] = useState<File | null>(null);
   const [view, setView] = useState<ViewState>({ status: 'empty' });
 
@@ -91,6 +94,13 @@ export function App() {
 
   return (
     <div className="app-shell">
+      {showIntro && (
+        <IntroChoreography
+          onComplete={() => {
+            setShowIntro(false);
+          }}
+        />
+      )}
       <Header
         theme={theme}
         onToggleTheme={() => {
