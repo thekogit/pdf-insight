@@ -29,6 +29,7 @@ export interface ProviderRoute {
   apiKey: string;
   ocrModel: string | null;
   primaryModel: string;
+  mergeModel: string;
   chunkModels: [string, ...string[]];
   chunkMaxChars: number;
   maxTokens: number;
@@ -54,6 +55,7 @@ interface ProviderPreset {
   endpoint: string;
   ocrModel: string | null;
   primaryModel: string;
+  mergeModel?: string;
   chunkModels: [string, ...string[]];
   chunkMaxChars: number;
   jsonMode: JsonMode;
@@ -64,8 +66,9 @@ const PROVIDER_REGISTRY: Record<ResolvedProvider, ProviderPreset> = {
     endpoint: 'https://api.groq.com/openai/v1/chat/completions',
     ocrModel: 'qwen/qwen3.8-27b',
     primaryModel: 'openai/gpt-oss-120b',
+    mergeModel: 'openai/gpt-oss-safeguard-20b',
     chunkModels: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'],
-    chunkMaxChars: 8_500,
+    chunkMaxChars: 10_500,
     jsonMode: 'json_schema',
   },
   openai: {
@@ -196,9 +199,10 @@ export function resolveProviderRoute(env: WorkerEnv, custom: CustomKeyOptions): 
       // Keep the provider's multimodal OCR model even when user overrides the text model.
       ocrModel: preset.ocrModel,
       primaryModel: trimmedModel || preset.primaryModel,
+      mergeModel: trimmedModel || preset.mergeModel || preset.primaryModel,
       chunkModels: trimmedModel ? [trimmedModel] : preset.chunkModels,
       chunkMaxChars: trimmedModel ? Math.min(preset.chunkMaxChars, 6_000) : preset.chunkMaxChars,
-      maxTokens: trimmedModel ? 1_000 : 1_400,
+      maxTokens: trimmedModel ? 1_000 : 2_600,
       jsonMode: preset.jsonMode,
     };
   }
@@ -214,9 +218,10 @@ export function resolveProviderRoute(env: WorkerEnv, custom: CustomKeyOptions): 
     apiKey: env.GROQ_API_KEY,
     ocrModel: demoPreset.ocrModel,
     primaryModel: demoPreset.primaryModel,
+    mergeModel: demoPreset.mergeModel ?? demoPreset.primaryModel,
     chunkModels: demoPreset.chunkModels,
     chunkMaxChars: demoPreset.chunkMaxChars,
-    maxTokens: 1_400,
+    maxTokens: 2_600,
     jsonMode: demoPreset.jsonMode,
   };
 }
@@ -554,7 +559,7 @@ export async function analyzeDocument(
   const mergePrompt = `Połącz poniższe ${String(partials.length)} częściowe analizy dokumentu "${req.fileName}" (${String(req.totalPages)} stron) w jeden spójny wynik końcowy JSON:\n\n${JSON.stringify(partials)}`;
   const merged = await runStructuredWithRetry(
     route,
-    route.primaryModel,
+    route.mergeModel,
     MERGE_SYSTEM_PROMPT,
     mergePrompt,
     req.fileName,
